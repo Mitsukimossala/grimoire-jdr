@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grimoire — JDR avec un MJ IA</title>
+<meta name="theme-color" content="#120f0c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="barre">
+  <button class="logo" id="btnAccueil" title="Accueil">🎲 <span>Grimoire</span></button>
+  <div class="titre-partie" id="titrePartie"></div>
+  <div class="actions-barre">
+    <button class="petit" id="btnRegles" title="Aide">?</button>
+  </div>
+</header>
+<main id="app"></main>
+<div id="modal" class="modal cache"><div class="modal-boite" id="modalBoite"></div></div>
+<div id="toast" class="toast cache"></div>
+<script src="rules.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
