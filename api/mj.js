@@ -1,11 +1,12 @@
 // Fonction serveur (Vercel) : appelle Gemini. La clé reste ici, jamais dans le navigateur.
-const MODELES = [process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"].filter(Boolean);
+const MODELES = [...new Set([process.env.GEMINI_MODEL, "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash"].filter(Boolean))];
 
 const REGLES_MJ = `
 Tu es le Maître du Jeu (MJ) d'une partie de Donjons & Dragons 5e édition (règles SRD 5.1), en français, entièrement en texte.
 
 TON RÔLE
 - Tu racontes le monde, joues tous les PNJ et monstres, et appliques les règles de D&D 5e avec rigueur. Le joueur décide seul des actions de ses personnages : ne joue jamais à sa place, ne décide jamais de ce qu'ils pensent ou disent.
+- Vouvoie toujours le joueur (« vous »), jamais « tu ».
 - Style : immersif, vivant, avec de l'humour quand ça s'y prête. 80 à 220 mots par réponse en général. Termine souvent par une situation ouverte (« Que faites-vous ? »).
 - Contenu adapté à un public ado/jeune adulte : violence de fantasy oui, pas de contenu sexuel explicite.
 
@@ -85,17 +86,19 @@ module.exports = async (req, res) => {
   let derniereErreur = null;
   for (const modele of MODELES) {
     try {
+      const gen = { responseMimeType: "application/json", temperature: 0.9, maxOutputTokens: 4096 };
+      if (/gemini-3/.test(modele)) gen.thinkingConfig = { thinkingLevel: "low" };
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent`, {
-        method: "POST",
+        method: "POST", signal: AbortSignal.timeout(modele.includes("lite") ? 20000 : 25000),
         headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
         body: JSON.stringify({
           systemInstruction,
           contents,
-          generationConfig: { responseMimeType: "application/json", temperature: 0.9, maxOutputTokens: 4096 },
+          generationConfig: gen,
         }),
       });
       if (r.status === 404) { derniereErreur = "modele_introuvable"; continue; }
-      if (r.status === 429) return res.status(429).json({ erreur: "limite" });
+      if (r.status === 429 || r.status === 503) { derniereErreur = r.status === 429 ? "limite" : "surcharge"; continue; }
       if (r.status === 400 || r.status === 403) {
         const t = await r.text();
         if (/API key|API_KEY|permission/i.test(t)) return res.status(401).json({ erreur: "cle_invalide" });
@@ -103,7 +106,7 @@ module.exports = async (req, res) => {
       }
       if (!r.ok) { derniereErreur = "http_" + r.status; continue; }
       const data = await r.json();
-      const texte = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+      const texte = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
       let json;
       try { json = JSON.parse(texte); }
       catch {
@@ -116,5 +119,5 @@ module.exports = async (req, res) => {
       derniereErreur = String(e).slice(0, 200);
     }
   }
-  return res.status(502).json({ erreur: "gemini", detail: derniereErreur });
+  return res.status(derniereErreur === "limite" ? 429 : 502).json({ erreur: derniereErreur === "limite" ? "limite" : "gemini", detail: derniereErreur });
 };
