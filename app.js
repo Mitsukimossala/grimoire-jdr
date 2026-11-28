@@ -162,6 +162,7 @@
     const etat = { methode: "standard", base: { FOR: 15, DEX: 14, CON: 13, INT: 12, SAG: 10, CHA: 8 }, tirages: null };
     app.innerHTML = `<div class="creation carte">
       <h2>${premier ? "Votre héros" : "Nouveau personnage"}</h2>
+      <div class="alerte ligne" style="justify-content:space-between"><span>🎸 <b>Grukk Voixdefer</b>, demi-orc barde, niveau 1</span><button id="cpGrukk">Jouer Grukk</button></div>
       <div class="deux">
         <div><label>Nom</label><input id="cpNom" placeholder="ex. Grok le Doux"></div>
         <div><label>Race</label><select id="cpRace">${Object.keys(R.RACES).map((r) => `<option ${r === "Demi-orque" ? "selected" : ""}>${r}</option>`).join("")}</select></div>
@@ -297,16 +298,30 @@
       if (app.querySelectorAll("#cpComps input:checked").length < Math.min(cl.nbComp, dispo)) return toast(`Choisissez ${cl.nbComp} compétences de classe`);
       const p = { id: uid(), joueurId: "moi", nom, ...base, base: { ...etat.base }, niveau: 1, xp: 0,
         apparence: $("#cpApp").value.trim(), histoire: $("#cpHistoire").value.trim(), secrets: $("#cpSecrets").value.trim(), sorts: $("#cpSorts").value.trim(), notes: "", conditions: "" };
-      const x = derive(p); p.pvMax = cl.de + x.m.CON + (R.RACES[p.race].pvParNiveau || 0); p.pv = p.pvMax; p.desVie = 1;
-      p.emplacements = emplacementsPour(p.classe, 1).map((n) => ({ max: n, utilises: 0 }));
-      partie.persos.push(p);
-      const ajout = !premier && partie.journal.length;
-      if (ajout) partie.journal.push({ role: "systeme", texte: `${nom} (${p.race} ${p.classe}) rejoint la partie.` });
-      sauver(); jeu();
-      if (premier || !partie.journal.length) demarrer();
-      else envoyer(`[NOUVEAU PERSONNAGE] ${nom}, ${p.race} ${p.classe}, rejoint l'aventure. Intègre-le naturellement à la scène actuelle.`, true);
+      ajouterPerso(p, premier);
     };
+    $("#cpGrukk").onclick = () => ajouterPerso(grukk(), premier);
     dessinerLibres(); dessinerComps(); dessinerStats(); auto(); majApercu();
+  }
+  function grukk() {
+    return { id: uid(), joueurId: "moi", nom: "Grukk Voixdefer", race: "Demi-orque", classe: "Barde", historique: "Artiste",
+      bonusLibres: [], competences: ["Persuasion", "Tromperie", "Perspicacité"], expertises: [],
+      base: { FOR: 12, DEX: 12, CON: 11, INT: 10, SAG: 10, CHA: 16 }, niveau: 1, xp: 0,
+      arme: { nom: "Dague", des: "1d4", carac: "DEX" },
+      apparence: "Un grand demi-orc aux bras épais qui chante d'une voix grave et puissante. Un gros bras qui chante, ça ouvre plus de portes qu'un crochet.",
+      histoire: "", secrets: "",
+      sorts: "Sorts mineurs : Moquerie cruelle, Prestidigitation. Sorts de niveau 1 : Charme-personne, Soins (+2 à choisir)",
+      notes: "Luth cabossé, dague, armure de cuir, sac d'artiste, 15 pièces d'or", conditions: "" };
+  }
+  function ajouterPerso(p, premier) {
+    const cl = R.CLASSES[p.classe]; const x = derive(p);
+    p.pvMax = cl.de + x.m.CON + (R.RACES[p.race].pvParNiveau || 0); p.pv = p.pvMax; p.desVie = p.niveau;
+    p.emplacements = emplacementsPour(p.classe, p.niveau).map((n) => ({ max: n, utilises: 0 }));
+    partie.persos.push(p);
+    if (!premier && partie.journal.length) partie.journal.push({ role: "systeme", texte: `${p.nom} (${p.race} ${p.classe}) rejoint la partie.` });
+    sauver(); jeu();
+    if (premier || !partie.journal.length) demarrer();
+    else envoyer(`[NOUVEAU PERSONNAGE] ${p.nom}, ${p.race} ${p.classe}, rejoint l'aventure. Intègre-le naturellement à la scène actuelle.`, true);
   }
 
   // ---------- écran de jeu ----------
